@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>小灯匠 v1.29.29 试点入口</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1220;color:#e5e7eb;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+    #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:28px;background:radial-gradient(circle at 50% 20%,#172554 0,#0b1220 58%)}
+    .card{width:min(420px,100%);text-align:center}
+    .lamp{width:72px;height:72px;margin:0 auto 18px;border-radius:24px;display:grid;place-items:center;font-size:38px;background:linear-gradient(145deg,#fde68a,#f59e0b);box-shadow:0 18px 50px rgba(245,158,11,.28)}
+    h1{margin:0 0 10px;font-size:24px;line-height:1.35}
+    #status{min-height:44px;margin:0 auto 18px;color:#cbd5e1;font-size:15px;line-height:1.65}
+    .bar{height:8px;border-radius:999px;background:rgba(148,163,184,.22);overflow:hidden;margin:0 auto 22px}
+    .bar i{display:block;width:38%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#60a5fa,#fbbf24);animation:slide 1.15s ease-in-out infinite}
+    @keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(370%)}}
+    .actions{display:none;gap:10px;flex-direction:column}
+    body.failed .bar i{animation:none;width:100%;background:#f87171}
+    body.failed .actions{display:flex}
+    a.button,button{appearance:none;border:0;border-radius:14px;padding:13px 16px;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
+    .primary{background:#fbbf24;color:#111827}
+    .secondary{background:rgba(255,255,255,.1);color:#e5e7eb;border:1px solid rgba(255,255,255,.16)}
+    .hint{margin-top:16px;color:#94a3b8;font-size:12px;line-height:1.6}
+    #game-frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
+    body.ready #boot{display:none}
+    body.ready #game-frame{display:block}
+  </style>
+</head>
+<body>
+  <main id="boot">
+    <section class="card">
+      <div class="lamp">🏮</div>
+      <h1>小灯匠正在加载</h1>
+      <p id="status">正在通过国内 CDN 拉取微信轻量版，请稍候……</p>
+      <div class="bar" aria-hidden="true"><i></i></div>
+      <div class="actions">
+        <a class="button primary" id="directLink" href="#">改用 GitHub 官方直链</a>
+        <button class="secondary" id="retryBtn" type="button">重新尝试 CDN</button>
+      </div>
+      <p class="hint">若网络较慢，可等待自动切换备用线路；学习记录保存在本机浏览器中。</p>
+    </section>
+  </main>
+  <iframe id="game-frame" title="小灯匠校园网络素养情景闯关游戏" allow="clipboard-read; clipboard-write"></iframe>
+
+  <script>
+    const FILE = 'xiaodengjiang-v1.29.29-wechat-lite.html';
+    const EXPECTED_SHA256 = '47f963f2753d2b365bf80e5e2918b21c6588b5a854277a33637c1fb5d80feba1';
+    const DIRECT_URL = 'https://wangxinglang.github.io/xiaodengjiang/' + FILE;
+    const SOURCES = [
+      'https://gcore.jsdelivr.net/gh/wangxinglang/xiaodengjiang@main/' + FILE,
+      'https://cdn.jsdelivr.net/gh/wangxinglang/xiaodengjiang@main/' + FILE,
+      'https://fastly.jsdelivr.net/gh/wangxinglang/xiaodengjiang@main/' + FILE
+    ];
+
+    const statusEl = document.getElementById('status');
+    const directLink = document.getElementById('directLink');
+    const retryBtn = document.getElementById('retryBtn');
+    const frame = document.getElementById('game-frame');
+    directLink.href = DIRECT_URL;
+
+    function setFailed(message) {
+      document.body.classList.add('failed');
+      statusEl.textContent = message || 'CDN 线路暂时不可用，可改用 GitHub 官方直链。';
+    }
+
+    async function sha256Hex(buffer) {
+      if (!window.crypto || !crypto.subtle) return '';
+      const digest = await crypto.subtle.digest('SHA-256', buffer);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function fetchWithTimeout(url, timeoutMs) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          signal: controller.signal,
+          cache: 'force-cache',
+          headers: { 'Accept': 'text/html,application/xhtml+xml' }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.arrayBuffer();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function renderGame(html) {
+      frame.addEventListener('load', () => {
+        document.body.classList.add('ready');
+      }, { once: true });
+      frame.srcdoc = html;
+      setTimeout(() => {
+        if (!document.body.classList.contains('ready')) document.body.classList.add('ready');
+      }, 3000);
+    }
+
+    async function load() {
+      document.body.classList.remove('failed');
+      statusEl.textContent = '正在通过国内 CDN 拉取微信轻量版，请稍候……';
+      for (let i = 0; i < SOURCES.length; i++) {
+        try {
+          statusEl.textContent = '正在尝试第 ' + (i + 1) + '/' + SOURCES.length + ' 条 CDN 线路……';
+          const buffer = await fetchWithTimeout(SOURCES[i], 30000);
+          const hash = await sha256Hex(buffer);
+          if (hash && hash !== EXPECTED_SHA256) throw new Error('文件校验失败');
+          const html = new TextDecoder('utf-8').decode(buffer);
+          if (!html.includes('小灯匠')) throw new Error('文件内容不正确');
+          renderGame(html);
+          return;
+        } catch (err) {
+          if (i === SOURCES.length - 1) {
+            setFailed('CDN 线路暂时不可用或文件校验未通过，请改用 GitHub 官方直链。');
+          }
+        }
+      }
+    }
+
+    retryBtn.addEventListener('click', load);
+    if (new URLSearchParams(location.search).get('direct') === '1') {
+      location.replace(DIRECT_URL);
+    } else {
+      load();
+    }
+  </script>
+</body>
+</html>
