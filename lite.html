@@ -23,9 +23,6 @@
     .primary{background:#fbbf24;color:#111827}
     .secondary{background:rgba(255,255,255,.1);color:#e5e7eb;border:1px solid rgba(255,255,255,.16)}
     .hint{margin-top:16px;color:#94a3b8;font-size:12px;line-height:1.6}
-    #game-frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
-    body.ready #boot{display:none}
-    body.ready #game-frame{display:block}
   </style>
 </head>
 <body>
@@ -42,8 +39,6 @@
       <p class="hint">若网络较慢，可等待自动切换备用线路；学习记录保存在本机浏览器中。</p>
     </section>
   </main>
-  <iframe id="game-frame" title="小灯匠校园网络素养情景闯关游戏" allow="clipboard-read; clipboard-write"></iframe>
-
   <script>
     const FILE = 'xiaodengjiang-v1.29.29-wechat-lite.html';
     const EXPECTED_SHA256 = '47f963f2753d2b365bf80e5e2918b21c6588b5a854277a33637c1fb5d80feba1';
@@ -57,7 +52,6 @@
     const statusEl = document.getElementById('status');
     const directLink = document.getElementById('directLink');
     const retryBtn = document.getElementById('retryBtn');
-    const frame = document.getElementById('game-frame');
     directLink.href = DIRECT_URL;
 
     function setFailed(message) {
@@ -88,13 +82,9 @@
     }
 
     function renderGame(html) {
-      frame.addEventListener('load', () => {
-        document.body.classList.add('ready');
-      }, { once: true });
-      frame.srcdoc = html;
-      setTimeout(() => {
-        if (!document.body.classList.contains('ready')) document.body.classList.add('ready');
-      }, 3000);
+      document.open();
+      document.write(html);
+      document.close();
     }
 
     async function load() {
