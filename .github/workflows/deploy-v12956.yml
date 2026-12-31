@@ -1,0 +1,44 @@
+name: deploy-v12956
+on:
+  push:
+    paths:
+      - .github/workflows/deploy-v12956.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download deterministic build script
+        run: |
+          curl -fL --retry 3 --max-time 120 -o /tmp/build_v12956.py https://hv4wmm.csb.app/build_v12956_release.py
+          echo "4DEE134F97D6D7562303C301C0A39E26A803F5E74EF77885E122612F9AF76DAE  /tmp/build_v12956.py" | sha256sum -c -
+
+      - name: Build v1.29.56
+        run: |
+          python3 /tmp/build_v12956.py \
+            --src xiaodengjiang-v1.29.55.html \
+            --dst xiaodengjiang-v1.29.56.html \
+            --expected-sha 6B86458C158EA5BFDDE3838C5EE4963C590099DE9B50955C3364C807D32D61A9 \
+            --index index.html
+          test -s xiaodengjiang-v1.29.56.html
+          grep -q 'xdj-v12956-guide-audio-restore' xiaodengjiang-v1.29.56.html
+          grep -q 'xdj-v12956-cert-layer-fix' xiaodengjiang-v1.29.56.html
+
+      - name: Commit generated files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add xiaodengjiang-v1.29.56.html index.html
+          if git diff --cached --quiet; then
+            echo 'No generated changes to commit.'
+          else
+            git commit -m 'Deploy xiaodengjiang v1.29.56'
+            git push origin HEAD:main
+          fi
