@@ -23,20 +23,7 @@ jobs:
           assert 'xdj-v12955-boot-watchdog' in s, 'watchdog missing'
           assert 'codesandbox.io/sse-hooks' not in s, 'injection remains'
           pathlib.Path('xiaodengjiang-v1.29.55.html').write_text(s, encoding='utf-8')
-          idx = '''<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>小灯匠 v1.29.55</title>
-<meta http-equiv="refresh" content="0; url=./xiaodengjiang-v1.29.55.html">
-<script>location.replace('./xiaodengjiang-v1.29.55.html');</script>
-</head>
-<body>
-<p>正在打开《小灯匠》v1.29.55……如未自动跳转，请<a href="./xiaodengjiang-v1.29.55.html">点此进入</a>。</p>
-</body>
-</html>
-'''
+          idx = '<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>小灯匠 v1.29.55</title>\n<meta http-equiv="refresh" content="0; url=./xiaodengjiang-v1.29.55.html">\n<script>location.replace("./xiaodengjiang-v1.29.55.html");</script>\n</head>\n<body>\n<p>正在打开《小灯匠》v1.29.55，如未自动跳转请<a href="./xiaodengjiang-v1.29.55.html">点此进入</a>。</p>\n</body>\n</html>\n'
           pathlib.Path('index.html').write_text(idx, encoding='utf-8')
           print('clean_bytes', len(s.encode('utf-8')))
           print('clean_sha256', hashlib.sha256(s.encode('utf-8')).hexdigest())
