@@ -1,0 +1,55 @@
+name: import-v12955
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/import-v12955.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download clean and publish v12955
+        run: |
+          curl -L --fail --retry 3 -A 'curl/8' 'https://p3f43p.csb.app/' -o xdj-v12955.raw.html
+          python3 - <<'PY'
+          import re, pathlib, hashlib
+          raw = pathlib.Path('xdj-v12955.raw.html').read_text(encoding='utf-8', errors='replace')
+          s = re.sub(r'<script[^>]*src="https://codesandbox\.io/[^"]*"[^>]*>\s*</script>\s*', '', raw, flags=re.I)
+          assert '小灯匠 v1.29.55' in s, 'version marker missing'
+          assert 'xdj-v12955-boot-watchdog' in s, 'watchdog missing'
+          assert 'codesandbox.io/sse-hooks' not in s, 'injection remains'
+          pathlib.Path('xiaodengjiang-v1.29.55.html').write_text(s, encoding='utf-8')
+          idx = '''<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小灯匠 v1.29.55</title>
+<meta http-equiv="refresh" content="0; url=./xiaodengjiang-v1.29.55.html">
+<script>location.replace('./xiaodengjiang-v1.29.55.html');</script>
+</head>
+<body>
+<p>正在打开《小灯匠》v1.29.55……如未自动跳转，请<a href="./xiaodengjiang-v1.29.55.html">点此进入</a>。</p>
+</body>
+</html>
+'''
+          pathlib.Path('index.html').write_text(idx, encoding='utf-8')
+          print('clean_bytes', len(s.encode('utf-8')))
+          print('clean_sha256', hashlib.sha256(s.encode('utf-8')).hexdigest())
+          PY
+          rm -f xdj-v12955.raw.html
+      - name: Commit imported files
+        run: |
+          git config user.name 'Doubao Assistant'
+          git config user.email 'doubao-assistant@users.noreply.github.com'
+          git add xiaodengjiang-v1.29.55.html index.html
+          if git diff --cached --quiet; then
+            echo 'No file changes'
+          else
+            git commit -m 'Release v1.29.55 WeChat startup lite'
+            git push origin HEAD:main
+          fi
